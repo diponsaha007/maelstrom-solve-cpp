@@ -1,41 +1,36 @@
 CXX = g++
-BOOST_ROOT ?= /home/apurba/Workplace/DistributedSystems/boost_1_91_0
-CXXFLAGS = -I./src -I$(BOOST_ROOT) -std=c++17 -Wall
+BOOST_ROOT ?= $(CURDIR)/boost_1_91_0
+CXXFLAGS = -I$(BOOST_ROOT) -std=c++17 -Wall
 LDFLAGS = -L$(BOOST_ROOT)/stage/lib -Wl,-rpath,$(BOOST_ROOT)/stage/lib
 LIBS = -lboost_json
 
 # Directories
 SRC_DIR = src
 BUILD_DIR = build
-OBJ_DIR = $(BUILD_DIR)/obj
 BIN_DIR = $(BUILD_DIR)/bin
+OBJ_DIR = $(BUILD_DIR)/obj
 
-# Library files (shared by all solutions)
-LIB_SRC = $(SRC_DIR)/maelstrom.cpp
-LIB_OBJ = $(OBJ_DIR)/maelstrom.o
-
-# Identify all solution files (any .cpp that isn't the library)
-SOLUTIONS_SRC = $(filter-out $(LIB_SRC), $(wildcard $(SRC_DIR)/*.cpp))
-# Turn "src/echo.cpp" into "build/bin/echo"
-TARGETS = $(patsubst $(SRC_DIR)/%.cpp, $(BIN_DIR)/%, $(SOLUTIONS_SRC))
+# Challenges are subdirectories of src
+CHALLENGE_DIRS = $(shell find $(SRC_DIR) -maxdepth 1 -mindepth 1 -type d)
+CHALLENGE_NAMES = $(notdir $(CHALLENGE_DIRS))
+TARGETS = $(patsubst %, $(BIN_DIR)/%, $(CHALLENGE_NAMES))
 
 all: $(TARGETS)
 
-# Rule to link the final binaries
-$(BIN_DIR)/%: $(OBJ_DIR)/%.o $(LIB_OBJ) | $(BIN_DIR)
+# Rule to build each challenge
+$(BIN_DIR)/%: $(OBJ_DIR)/%/main.o $(OBJ_DIR)/%/maelstrom.o
+	@mkdir -p $(dir $@)
 	$(CXX) $(LDFLAGS) $^ -o $@ $(LIBS)
 
-# Rule to compile library object
-$(LIB_OBJ): $(LIB_SRC) | $(OBJ_DIR)
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+# Compile main.cpp
+$(OBJ_DIR)/%/main.o: $(SRC_DIR)/%/main.cpp $(SRC_DIR)/%/maelstrom.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -I$(SRC_DIR)/$* -c $< -o $@
 
-# Rule to compile solution objects
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp | $(OBJ_DIR)
-	$(CXX) $(CXXFLAGS) -c $< -o $@
-
-# Create directories if they don't exist
-$(BIN_DIR) $(OBJ_DIR):
-	mkdir -p $@
+# Compile maelstrom.cpp
+$(OBJ_DIR)/%/maelstrom.o: $(SRC_DIR)/%/maelstrom.cpp $(SRC_DIR)/%/maelstrom.h
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -I$(SRC_DIR)/$* -c $< -o $@
 
 clean:
 	rm -rf $(BUILD_DIR)
