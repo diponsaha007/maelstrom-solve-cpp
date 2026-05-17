@@ -9,7 +9,7 @@ int main()
 {
   Node node;
   BroadcastState state;
-  SyncManager syncManager(node, state, std::chrono::milliseconds(2000));
+  SyncManager syncManager(node, state, std::chrono::milliseconds(1000));
   node.registerMessageHandler(std::make_unique<BroadcastHandler>(state));
   node.registerMessageHandler(std::make_unique<ReadHandler>(state));
   node.registerMessageHandler(std::make_unique<TopologyHandler>());

@@ -1,5 +1,4 @@
 #pragma once
-#include "maelstrom.h"
 #include <mutex>
 #include <set>
 #include <map>
@@ -9,7 +8,7 @@
 class BroadcastState
 {
 public:
-  bool addMessage(Node &node, int64_t msg)
+  bool addMessage(int64_t msg)
   {
     std::lock_guard<std::mutex> lock(_mutex);
     if (_messages.count(msg) > 0)
@@ -17,11 +16,13 @@ public:
       return false;
     }
     _messages.insert(msg);
-    for (const auto &peerIds : node.peerIds())
-    {
-      _pendingPeerMessages[peerIds].insert(msg);
-    }
     return true;
+  }
+
+  void addToPeer(const std::string &peerId, int64_t msg)
+  {
+    std::lock_guard<std::mutex> lock(_mutex);
+    _pendingPeerMessages[peerId].insert(msg);
   }
 
   void addPeers(const std::vector<std::string> &peerIds)

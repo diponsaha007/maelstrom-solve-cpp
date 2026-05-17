@@ -17,36 +17,10 @@ public:
     ackResponseBody["messages"] = messages;
     node.reply(request, ackResponseBody);
 
-    auto sender = request.getSender();
-
-    std::set<int64_t> uniqueMessages;
     for (const auto &message : messages)
     {
       int64_t msg = message.as_int64();
-      if (!_state.addMessage(node, msg))
-      {
-        continue;
-      }
-      uniqueMessages.insert(msg);
-    }
-
-    if(uniqueMessages.empty()) {
-      return;
-    }
-
-    for (const auto &msg : uniqueMessages)
-    {
-      _state.removePendingMessageForPeer(sender, msg);
-    }
-
-    boost::json::object broadcastBody;
-    broadcastBody["type"] = "message-receiver";
-    broadcastBody["messages"] = boost::json::array(uniqueMessages.begin(), uniqueMessages.end());
-    for(auto &peerId : node.peerIds()) {
-      if(peerId == sender) {
-        continue;
-      }
-      node.sendToPeer(peerId, broadcastBody);
+      _state.addMessage(msg);
     }
   }
 

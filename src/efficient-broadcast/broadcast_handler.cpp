@@ -11,7 +11,12 @@ public:
   void handle(Node &node, const Message &request) final
   {
     auto message = request.getBody().at("message").as_int64();
-    _state.addMessage(node, message);
+    _state.addMessage(message);
+
+    for (const auto &peerId : node.peerIds())
+    {
+      _state.addToPeer(peerId, message);
+    }
 
     boost::json::object responseBody;
     responseBody["type"] = "broadcast_ok";
