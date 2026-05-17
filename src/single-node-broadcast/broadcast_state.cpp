@@ -7,15 +7,15 @@ class BroadcastState {
 public:
   void addMessage(int64_t msg) {
     std::lock_guard<std::mutex> lock(_mutex);
-    _messages.insert(msg);
+    _messages.push_back(msg);
   }
 
   std::vector<int64_t> getMessages() {
     std::lock_guard<std::mutex> lock(_mutex);
-    return std::vector<int64_t>(_messages.begin(), _messages.end());
+    return _messages;
   }
 
 private:
-  std::set<int64_t> _messages;
+  std::vector<int64_t> _messages;
   std::mutex _mutex;
 };

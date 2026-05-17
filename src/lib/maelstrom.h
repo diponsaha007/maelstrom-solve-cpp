@@ -98,6 +98,9 @@ public:
   // Helper to send a reply to a request.
   void reply(const Message &request, boost::json::object responseBody) const;
 
+  // Helper to send a message to all peers.
+  void sendToPeers(boost::json::object responseBody) const;
+
   // Returns the Node ID.
   std::string nodeId() const;
 

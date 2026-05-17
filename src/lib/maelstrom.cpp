@@ -85,6 +85,13 @@ void Node::reply(const Message &request, boost::json::object responseBody) const
   send(response);
 }
 
+void Node::sendToPeers(boost::json::object responseBody) const {
+  for (const auto &peerId : peerIds()) {
+    Message response(nodeId(), peerId, responseBody);
+    send(response);
+  }
+}
+
 std::string Node::nodeId() const {
   if (!_nodeId) raiseRuntimeError("Node not initialized");
   return *_nodeId;
