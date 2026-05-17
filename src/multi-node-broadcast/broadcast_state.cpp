@@ -3,14 +3,17 @@
 #include <set>
 #include <vector>
 
-class BroadcastState {
+class BroadcastState
+{
 public:
-  void addMessage(int64_t msg) {
+  void addMessage(int64_t msg)
+  {
     std::lock_guard<std::mutex> lock(_mutex);
     _messages.insert(msg);
   }
 
-  std::vector<int64_t> getMessages() {
+  std::vector<int64_t> getMessages()
+  {
     std::lock_guard<std::mutex> lock(_mutex);
     return std::vector<int64_t>(_messages.begin(), _messages.end());
   }

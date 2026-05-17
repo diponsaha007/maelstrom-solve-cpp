@@ -4,7 +4,8 @@
 #include "topology_handler.cpp"
 #include "broadcast_receiver_handler.cpp"
 
-int main() {
+int main()
+{
   Node node;
   BroadcastState state;
   node.registerMessageHandler(std::make_unique<BroadcastHandler>(state));

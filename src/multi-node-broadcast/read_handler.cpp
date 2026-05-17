@@ -2,12 +2,14 @@
 #include "maelstrom.h"
 #include "broadcast_state.cpp"
 
-class ReadHandler : public MessageHandler {
+class ReadHandler : public MessageHandler
+{
 public:
   ReadHandler(BroadcastState &state) : _state(state) {}
   std::string name() const final { return "read"; }
 
-  void handle(Node &node, const Message &request) final {
+  void handle(Node &node, const Message &request) final
+  {
     auto messages = _state.getMessages();
 
     boost::json::object responseBody;

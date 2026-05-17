@@ -3,7 +3,8 @@
 #include "read_handler.cpp"
 #include "topology_handler.cpp"
 
-int main() {
+int main()
+{
   Node node;
   BroadcastState state;
   node.registerMessageHandler(std::make_unique<BroadcastHandler>(state));

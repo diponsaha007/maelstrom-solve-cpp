@@ -12,7 +12,9 @@
 #include <vector>
 
 // Helper function for raising runtime errors.
-template <typename... Args> void raiseRuntimeError(Args &&...args) {
+template <typename... Args>
+void raiseRuntimeError(Args &&...args)
+{
   std::stringstream errorStream;
   (errorStream << ... << args);
   auto error = errorStream.str();
@@ -24,7 +26,8 @@ class Node;
 /**
  * Message class that is used to encapsulate 'Maelstrom' messages.
  */
-class Message {
+class Message
+{
 public:
   Message(const std::string &strMessage);
 
@@ -65,7 +68,8 @@ class Node;
 /**
  * Abstract base class for writing custom message handlers.
  */
-class MessageHandler {
+class MessageHandler
+{
 public:
   virtual ~MessageHandler() = default;
 
@@ -81,7 +85,8 @@ using MessageHandlerPtr = std::unique_ptr<MessageHandler>;
 /**
  * Node class that interacts with 'Maelstrom'.
  */
-class Node {
+class Node
+{
 public:
   Node() = default;
   virtual ~Node() = default;
@@ -108,7 +113,9 @@ public:
   const std::vector<std::string> &peerIds() const;
 
   // Helper for thread-safe logging to stderr.
-  template <typename... Args> void log(Args &&...args) const {
+  template <typename... Args>
+  void log(Args &&...args) const
+  {
     std::lock_guard<std::mutex> lock(_logMutex);
     (std::cerr << ... << args) << std::endl;
   }
