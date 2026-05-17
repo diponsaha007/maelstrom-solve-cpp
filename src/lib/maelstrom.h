@@ -2,14 +2,14 @@
 
 #include <boost/json.hpp>
 #include <boost/optional.hpp>
+#include <future>
 #include <iostream>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
-
-using namespace std;
 
 // Helper function for raising runtime errors.
 template <typename... Args> void raiseRuntimeError(Args &&...args) {
@@ -19,6 +19,8 @@ template <typename... Args> void raiseRuntimeError(Args &&...args) {
   throw std::runtime_error(error);
 }
 
+class Node;
+
 /**
  * Message class that is used to encapsulate 'Maelstrom' messages.
  */
@@ -26,11 +28,8 @@ class Message {
 public:
   Message(const std::string &strMessage);
 
-  Message(const std::string &sender, const std::string &recipent,
-          const std::string &type,
-          const boost::json::object &body = boost::json::object(),
-          const boost::optional<int> &msgId = boost::none,
-          const boost::optional<int> &inReplyTo = boost::none);
+  Message(const std::string &sender, const std::string &recipient,
+          const boost::json::object &body);
 
   // Returns the sender of the message.
   std::string getSender() const;
@@ -38,84 +37,93 @@ public:
   // Returns the recipient of the message.
   std::string getRecipient() const;
 
-  // Returns the type of the message.
+  // Returns the type of the message (extracted from body).
   std::string getType() const;
 
   // Returns the body of the message.
   const boost::json::object &getBody() const;
 
   // Returns the message-id if present, otherwise returns 'boost::none'.
-  boost::optional<int> getMsgId() const;
+  boost::optional<int64_t> getMsgId() const;
 
   // Returns the reply message-id if present, otherwise returns 'boost::none'.
-  boost::optional<int> getInReplyTo() const;
-
-  // Sends the message to the 'Maelstrom'.
-  void send() const;
+  boost::optional<int64_t> getInReplyTo() const;
 
 private:
-  // Field 'src' of the message.
+  // Sends the message to 'Maelstrom' (stdout).
+  void send() const;
+
   std::string _sender;
-
-  // Field 'dest' of the message.
   std::string _recipient;
-
-  // Field 'type' of the message.
-  std::string _type;
-
-  // Field 'body' of the message.
   boost::json::object _body;
 
-  // Field 'msg_id' of the message if present.
-  boost::optional<int> _msgId;
-
-  // Field 'in_reply_to' of the message if present.
-  boost::optional<int> _inReplyTo;
+  friend class Node;
 };
 
+class Node;
+
 /**
- * Abstract base class for writing custom message handler.
+ * Abstract base class for writing custom message handlers.
  */
 class MessageHandler {
 public:
   virtual ~MessageHandler() = default;
 
   // Returns the type of message associated with this handler.
-  virtual const std::string &name() const = 0;
+  virtual std::string name() const = 0;
 
-  // Handles the provided message which is guaranteed to be of the expected
-  // type.
-  virtual void handle(const Message &message) = 0;
+  // Handles the provided message.
+  virtual void handle(Node &node, const Message &message) = 0;
 };
 
 using MessageHandlerPtr = std::unique_ptr<MessageHandler>;
 
 /**
- * Node class that interacts with the 'Maelstrom'.
+ * Node class that interacts with 'Maelstrom'.
  */
 class Node {
 public:
-  // Starts receiving messages from the 'Maelstrom' and dispatches them to the
-  // appropriate message handler. The user should call this method.
+  Node() = default;
+  virtual ~Node() = default;
+
+  // Starts receiving messages from 'Maelstrom' and dispatches them.
   void run();
 
-  // Registers a message handler with the node. The user should call this method
-  // before calling 'run()'.
+  // Registers a message handler with the node.
   void registerMessageHandler(MessageHandlerPtr msgHandler);
 
-private:
-  // Initializes the node with 'nodeId' and 'peerIds'.
-  void _init(const Message &message);
+  // Sends a message.
+  void send(const Message &message) const;
 
-  // Calls the appropriate message handler for the provided message.
+  // Helper to send a reply to a request.
+  void reply(const Message &request, boost::json::object responseBody) const;
+
+  // Returns the Node ID.
+  std::string nodeId() const;
+
+  // Returns the Peer IDs.
+  const std::vector<std::string> &peerIds() const;
+
+  // Helper for thread-safe logging to stderr.
+  template <typename... Args> void log(Args &&...args) const {
+    std::lock_guard<std::mutex> lock(_logMutex);
+    (std::cerr << ... << args) << std::endl;
+  }
+
+private:
+  void _init(const Message &message);
   void handleMessage(const Message &message);
 
-  // Maps message type to message handler.
   std::unordered_map<std::string, MessageHandlerPtr> _messageHandlers;
-
-  // Node ID of this node.
   boost::optional<std::string> _nodeId;
-
-  // Node IDs of the peers of this node.
   std::vector<std::string> _peerIds;
+
+  // Futures of background tasks.
+  mutable std::vector<std::future<void>> _futures;
+
+  // Mutex for synchronizing stdout.
+  mutable std::mutex _outputMutex;
+
+  // Mutex for synchronizing stderr.
+  mutable std::mutex _logMutex;
 };
