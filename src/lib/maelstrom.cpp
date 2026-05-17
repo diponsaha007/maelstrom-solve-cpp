@@ -112,6 +112,12 @@ void Node::sendToPeers(boost::json::object responseBody) const
   }
 }
 
+void Node::sendToPeer(const std::string &peerId, boost::json::object responseBody) const
+{
+  Message response(nodeId(), peerId, responseBody);
+  send(response);
+}
+
 std::string Node::nodeId() const
 {
   if (!_nodeId)

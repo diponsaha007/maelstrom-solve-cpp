@@ -106,6 +106,9 @@ public:
   // Helper to send a message to all peers.
   void sendToPeers(boost::json::object responseBody) const;
 
+  // Helper to send a message to a specific peer.
+  void sendToPeer(const std::string &peerId, boost::json::object responseBody) const;
+
   // Returns the Node ID.
   std::string nodeId() const;
 

@@ -25,13 +25,6 @@ private:
     std::atomic<bool> _running;
     std::thread _thread;
 
-    boost::json::object createSyncMessage() const
-    {
-        boost::json::object syncBody;
-        syncBody["type"] = "sync";
-        return syncBody;
-    }
-
     void start()
     {
         bool expected = false;
@@ -45,7 +38,17 @@ private:
             while (_running.load()) {
                 std::this_thread::sleep_for(_interval);
                 try {
-                    _node.sendToPeers(createSyncMessage());
+                    auto pendingMessages = _broadcastState.getPendingMessagesForPeers();
+                    for (const auto &[peerId, messages] : pendingMessages)
+                    {
+                        if(messages.empty()) {
+                            continue;
+                        }
+                        boost::json::object syncBody;
+                        syncBody["type"] = "message-receiver";
+                        syncBody["messages"] = boost::json::array(messages.begin(), messages.end());
+                        _node.sendToPeer(peerId, syncBody);
+                    }
                 } catch (const std::exception &e) {
                     _node.log("SyncManager send exception: ", e.what());
                 } catch (...) {
@@ -63,49 +66,4 @@ private:
             _thread.join();
         }
     }
-};
-
-class SyncHandler : public MessageHandler
-{
-public:
-    SyncHandler(BroadcastState &state) : _state(state) {}
-
-    std::string name() const final { return "sync"; }
-
-    void handle(Node &node, const Message &request) final
-    {
-        auto messages = _state.getMessages();
-
-        boost::json::object responseBody;
-        responseBody["type"] = "sync_ok";
-        boost::json::array msgsArray;
-        for (auto m : messages)
-            msgsArray.push_back(m);
-        responseBody["messages"] = msgsArray;
-
-        node.reply(request, responseBody);
-    }
-
-private:
-    BroadcastState &_state;
-};
-
-class SyncOkHandler : public MessageHandler
-{
-public:
-    SyncOkHandler(BroadcastState &state) : _state(state) {}
-
-    std::string name() const final { return "sync_ok"; }
-
-    void handle(Node &node, const Message &request) final
-    {
-        auto messagesArray = request.getBody().at("messages").as_array();
-        for (const auto &msg : messagesArray)
-        {
-            _state.addMessage(msg.as_int64());
-        }
-    }
-
-private:
-    BroadcastState &_state;
 };

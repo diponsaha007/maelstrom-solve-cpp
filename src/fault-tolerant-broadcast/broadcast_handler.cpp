@@ -11,15 +11,15 @@ public:
   void handle(Node &node, const Message &request) final
   {
     auto message = request.getBody().at("message").as_int64();
-    _state.addMessage(message);
+    _state.addMessage(node, message);
 
     boost::json::object responseBody;
     responseBody["type"] = "broadcast_ok";
     node.reply(request, responseBody);
 
     boost::json::object broadcastBody;
-    broadcastBody["type"] = "broadcast-receiver";
-    broadcastBody["message"] = message;
+    broadcastBody["type"] = "message-receiver";
+    broadcastBody["messages"] = boost::json::array({message});
     node.sendToPeers(broadcastBody);
   }
 
