@@ -21,6 +21,19 @@ void raiseRuntimeError(Args &&...args)
   throw std::runtime_error(error);
 }
 
+// Helper to print vectors.
+template <typename T>
+std::ostream &operator<<(std::ostream &os, const std::vector<T> &vec)
+{
+  os << "[";
+  for (size_t i = 0; i < vec.size(); ++i)
+  {
+    os << vec[i] << (i == vec.size() - 1 ? "" : ", ");
+  }
+  os << "]";
+  return os;
+}
+
 class Node;
 
 /**
@@ -108,6 +121,9 @@ public:
 
   // Helper to send a message to a specific peer.
   void sendToPeer(const std::string &peerId, boost::json::object responseBody) const;
+
+  // Helper to send a message to a specific client.
+  void sendToClient(const std::string &clientId, boost::json::object responseBody) const;
 
   // Returns the Node ID.
   std::string nodeId() const;

@@ -118,6 +118,12 @@ void Node::sendToPeer(const std::string &peerId, boost::json::object responseBod
   send(response);
 }
 
+void Node::sendToClient(const std::string &clientId, boost::json::object responseBody) const
+{
+  Message response(nodeId(), clientId, responseBody);
+  send(response);
+}
+
 std::string Node::nodeId() const
 {
   if (!_nodeId)
@@ -181,6 +187,7 @@ void Node::_init(const Message &request)
   {
     _peerIds.push_back(peer.as_string().c_str());
   }
+  sort(_peerIds.begin(), _peerIds.end());
 
   boost::json::object replyBody;
   replyBody["type"] = "init_ok";
