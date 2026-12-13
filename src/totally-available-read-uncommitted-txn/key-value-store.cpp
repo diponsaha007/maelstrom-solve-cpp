@@ -119,8 +119,8 @@ public:
       std::string operationId = arr[0].as_string().c_str();
       std::string type = arr[1].as_string().c_str();
       int32_t key = arr[2].as_int64();
-      int64_t timestamp = arr[3].as_int64();
-      boost::optional<int32_t> value = (!arr[4].is_null()) ? boost::optional<int32_t>(arr[4].as_int64()) : boost::none;
+      boost::optional<int32_t> value = (!arr[3].is_null()) ? boost::optional<int32_t>(arr[3].as_int64()) : boost::none;
+      int64_t timestamp = arr[4].as_int64();
       txn.emplace_back(operationId, type, key, timestamp, value);
     }
     return txn;

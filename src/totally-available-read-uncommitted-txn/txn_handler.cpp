@@ -134,7 +134,7 @@ private:
                         }
                         boost::json::object syncBody;
                         syncBody["type"] = "internal_sync";
-                        syncBody["messages"] = _store.toJson(pendingOps, true, true);
+                        syncBody["txn"] = _store.toJson(pendingOps, true, true);
                         _node.sendToPeer(peerId, syncBody);
                     }
                 } catch (const std::exception &e) {
